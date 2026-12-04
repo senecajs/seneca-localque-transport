@@ -1,5 +1,8 @@
 /* Copyright © 2022-2026 Seneca Project Contributors, MIT License. */
 
+import { describe, test } from 'node:test'
+import assert from 'node:assert/strict'
+
 import Seneca from 'seneca'
 
 import LocalqueTransportDoc from '../src/LocalqueTransportDoc'
@@ -17,13 +20,13 @@ const setups: [string, (seneca: any) => any][] = [
 
 describe('localque-transport', () => {
   test('happy', async () => {
-    expect(LocalqueTransportDoc).toBeDefined()
+    assert.notEqual(LocalqueTransportDoc, undefined)
     const seneca = Seneca({ legacy: false })
       .test()
       .use('@seneca/entity')
       .use(LocalqueTransport)
     await seneca.ready()
-    expect(seneca.find_plugin('LocalqueTransport')).toBeDefined()
+    assert.notEqual(seneca.find_plugin('LocalqueTransport'), undefined)
     await seneca.close()
   })
 
@@ -41,92 +44,96 @@ describe('localque-transport', () => {
     seneca.use(LocalqueTransport)
     await new Promise((resolve) => seneca.ready(() => resolve(null)))
 
-    expect(errs[0]?.code).toEqual('plugin_define_failed')
-    expect(errs[0]?.message).toMatch(/@seneca\/transport 9/)
+    assert.equal(errs[0]?.code, 'plugin_define_failed')
+    assert.match(errs[0]?.message, /@seneca\/transport 9/)
     await seneca.close()
   })
 
 
-  test.each(setups)('basic (%s)', async (_label, first) => {
-    const log: string[] = []
+  for (const [label, first] of setups) {
+    test(`basic (${label})`, async () => {
+      const log: string[] = []
 
-    const seneca = await first(Seneca({ legacy: false }).test())
-      .use(LocalqueTransport)
-      .message('a:1', async function a1(this: any, msg: any) {
-        log.push('a1x=' + msg.x)
-        this.post({ b: 1, x: 0.5 + msg.x })
-      })
-      .message('b:1', async function b1(this: any, msg: any) {
-        log.push('b1x=' + msg.x)
-      })
+      const seneca = await first(Seneca({ legacy: false }).test())
+        .use(LocalqueTransport)
+        .message('a:1', async function a1(this: any, msg: any) {
+          log.push('a1x=' + msg.x)
+          this.post({ b: 1, x: 0.5 + msg.x })
+        })
+        .message('b:1', async function b1(this: any, msg: any) {
+          log.push('b1x=' + msg.x)
+        })
 
-      .listen({ type: 'localque', pin: 'a:1' })
-      .client({ type: 'localque', pin: 'a:1' })
+        .listen({ type: 'localque', pin: 'a:1' })
+        .client({ type: 'localque', pin: 'a:1' })
 
-      .listen({ type: 'localque', pin: 'b:1' })
-      .client({ type: 'localque', pin: 'b:1' })
+        .listen({ type: 'localque', pin: 'b:1' })
+        .client({ type: 'localque', pin: 'b:1' })
 
-      .ready()
+        .ready()
 
-    let o1 = await seneca.post('a:1,x:1')
-    expect(null).toEqual(o1)
+      let o1 = await seneca.post('a:1,x:1')
+      assert.equal(o1, null)
 
-    let o2 = await seneca.post('a:1,x:2')
-    expect(null).toEqual(o2)
+      let o2 = await seneca.post('a:1,x:2')
+      assert.equal(o2, null)
 
-    await seneca.ready()
+      await seneca.ready()
 
-    // console.log(log)
-    expect(log).toMatchObject([
-      "a1x=1",
-      "a1x=2",
-      "b1x=1.5",
-      "b1x=2.5",
-    ])
+      // console.log(log)
+      assert.deepEqual(log, [
+        "a1x=1",
+        "a1x=2",
+        "b1x=1.5",
+        "b1x=2.5",
+      ])
 
-    await seneca.close()
-  })
+      await seneca.close()
+    })
+  }
 
 
-  test.each(setups)('entity (%s)', async (_label, first) => {
-    const log: string[] = []
+  for (const [label, first] of setups) {
+    test(`entity (${label})`, async () => {
+      const log: string[] = []
 
-    const seneca = await first(Seneca({ legacy: false }).test())
-      .use('@seneca/entity')
-      .use(LocalqueTransport)
-      .message('a:1', async function a1(this: any, msg: any) {
-        log.push('a1x=' + msg.x + ';f=' + msg.f.data$().y)
-        this.post({ b: 1, x: 0.5 + msg.x, f: msg.f })
-      })
-      .message('b:1', async function b1(this: any, msg: any) {
-        log.push('b1x=' + msg.x + ';f=' + msg.f.data$().y)
-      })
+      const seneca = await first(Seneca({ legacy: false }).test())
+        .use('@seneca/entity')
+        .use(LocalqueTransport)
+        .message('a:1', async function a1(this: any, msg: any) {
+          log.push('a1x=' + msg.x + ';f=' + msg.f.data$().y)
+          this.post({ b: 1, x: 0.5 + msg.x, f: msg.f })
+        })
+        .message('b:1', async function b1(this: any, msg: any) {
+          log.push('b1x=' + msg.x + ';f=' + msg.f.data$().y)
+        })
 
-      .listen({ type: 'localque', pin: 'a:1' })
-      .client({ type: 'localque', pin: 'a:1' })
+        .listen({ type: 'localque', pin: 'a:1' })
+        .client({ type: 'localque', pin: 'a:1' })
 
-      .listen({ type: 'localque', pin: 'b:1' })
-      .client({ type: 'localque', pin: 'b:1' })
+        .listen({ type: 'localque', pin: 'b:1' })
+        .client({ type: 'localque', pin: 'b:1' })
 
-      .ready()
+        .ready()
 
-    let o1 = await seneca.post('a:1,x:1', { f: seneca.entity('foo', { y: 11 }) })
-    expect(null).toEqual(o1)
+      let o1 = await seneca.post('a:1,x:1', { f: seneca.entity('foo', { y: 11 }) })
+      assert.equal(o1, null)
 
-    let o2 = await seneca.post('a:1,x:2', { f: seneca.entity('foo', { y: 22 }) })
-    expect(null).toEqual(o2)
+      let o2 = await seneca.post('a:1,x:2', { f: seneca.entity('foo', { y: 22 }) })
+      assert.equal(o2, null)
 
-    await seneca.ready()
+      await seneca.ready()
 
-    // console.log(log)
-    expect(log).toMatchObject([
-      "a1x=1;f=11",
-      "a1x=2;f=22",
-      "b1x=1.5;f=11",
-      "b1x=2.5;f=22",
-    ])
+      // console.log(log)
+      assert.deepEqual(log, [
+        "a1x=1;f=11",
+        "a1x=2;f=22",
+        "b1x=1.5;f=11",
+        "b1x=2.5;f=22",
+      ])
 
-    await seneca.close()
-  })
+      await seneca.close()
+    })
+  }
 
 })

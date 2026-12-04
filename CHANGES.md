@@ -33,3 +33,14 @@ git history.
   `public`, and README.md and CHANGES.md are in the package. The local
   publish scripts are removed.
 * README: install with `seneca@^4`, and a working example.
+* Tests run on the Node.js test runner (`node:test`) with
+  `node:assert/strict` instead of jest 29. The tests stay in TypeScript:
+  `npm test` compiles them with `src/` into `dist-test/` (`tsc -p test`,
+  ignored by git) and runs them. The 6 tests are the same. `toEqual` is
+  `equal`, `toMatchObject` on the arrays of log entries is `deepEqual`,
+  `toMatch` is `match`, `toBeDefined` is a check against `undefined`,
+  and `test.each` is a loop over the two setups. `npm test` prints a
+  coverage report of `src/`, as jest did, with no threshold. jest,
+  `@types/jest`, esbuild, esbuild-jest, `jest.config.js` and the
+  `test-watch` script are removed. The repository has an `.nvmrc` that
+  selects Node.js 24.
