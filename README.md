@@ -53,9 +53,8 @@ that this plugin uses, and the plugin then stops at load with an error.
 
 ## Options
 
-* `debug` : boolean
+* `debug` : boolean <i><small>false</small></i>
 * `log` : array
-* `init$` : boolean
 
 
 <!--END:options-->
